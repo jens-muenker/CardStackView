@@ -1,0 +1,48 @@
+# Release: a push to main with release version X.Y.Z creates the tag X.Y.Z and the GitHub release.
+# JitPack then builds the library from the tag.
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Read version
+        id: version
+        run: |
+          version="$(sed -n 's/^VERSION_NAME=//p' gradle.properties)"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
+            && ! git ls-remote --exit-code --tags origin "refs/tags/${version}" >/dev/null 2>&1; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Release notes from the CHANGELOG
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || echo "Release ${VERSION}" > "$RUNNER_TEMP/notes.md"
+      - name: Create tag and GitHub release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Trigger JitPack
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: curl -s -m 30 -o /dev/null "https://jitpack.io/com/github/jens-muenker/CardStackView/${VERSION}/build.log" || true

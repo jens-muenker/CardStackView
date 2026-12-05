@@ -1,21 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <resources>
-    <!-- App -->
     <string name="app_name">CardStackView</string>
-
-    <!-- NavigationView -->
-    <string name="open_drawer">Open drawer</string>
-    <string name="close_drawer">Close drawer</string>
-    <string name="reload">Reload</string>
-    <string name="add_spot_to_first">Add spot to first</string>
-    <string name="add_spot_to_last">Add spot to last</string>
-    <string name="remove_spot_from_first">Remove spot from first</string>
-    <string name="remove_spot_from_last">Remove spot from last</string>
-    <string name="replace_first_spot">Replace first spot</string>
-    <string name="swap_first_for_last">Swap first for last</string>
-    <string name="apply_default_stack">Apply overlay stack</string>
-    <string name="apply_vertical_stack">Apply vertical stack</string>
-    <string name="enable_carousel">Enable carousel effect</string>
-    <string name="disable_carousel">Disable carousel effect</string>
 </resources>

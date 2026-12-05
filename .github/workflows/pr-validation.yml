@@ -1,0 +1,85 @@
+# PR validation: Android build with tests and coverage, Trivy, gitleaks and SemVer gate for PRs into develop and main.
+name: PR Validation
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+
+concurrency:
+  group: pr-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  TZ: UTC
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Documentation-only changes need neither a build nor a scan.
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE" "$HEAD" | grep -Ev '^(docs/|.*\.md$|\.claude/|LICENSE$)' | grep -q .; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  android:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    uses: ./.github/workflows/reusable-android.yml
+
+  trivy-fs:
+    needs: changes
+    # WHY: Renovate PRs only change versions; the scan runs with the next code PR and the release gate.
+    if: >-
+      needs.changes.outputs.code == 'true'
+      && github.actor != 'renovate[bot]' && !startsWith(github.head_ref, 'renovate/')
+    uses: ./.github/workflows/reusable-trivy-fs.yml
+
+  gitleaks:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        env:
+          GITLEAKS_VERSION: "8.24.3"
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          bin_dir="$(mktemp -d)"
+          trap 'rm -rf "$bin_dir"' EXIT
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$bin_dir" gitleaks
+          "$bin_dir/gitleaks" detect --source . --redact --verbose --log-opts="${BASE_SHA}..${HEAD_SHA}"
+
+  semver-gate:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: SemVer and SNAPSHOT rule
+        env:
+          TARGET: ${{ github.event.pull_request.base.ref }}
+        run: ./scripts/ci/semver-gate.sh "$TARGET"

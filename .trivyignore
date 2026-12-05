@@ -1,0 +1,2 @@
+# Trivy ignore list: only documented exceptions with a ticket reference.
+# Format: CVE-ID  # ticket, reason

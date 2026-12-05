@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **BREAKING:** The library is now pure Jetpack Compose. `CardStackView`, `CardStackLayoutManager` and the RecyclerView-based API are removed. See [docs/migration-3-to-4.md](docs/migration-3-to-4.md).
+- **BREAKING:** New package `de.jensmuenker.cardstackview` (was `com.yuyakaido.android.cardstackview`). JitPack coordinates stay `com.github.jens-muenker:CardStackView`.
+- **BREAKING:** `minSdk` is now 24, built with Java 21, AGP 9 and Kotlin 2.4.
+- Gradle build converted to Kotlin DSL with a version catalog; all dependencies updated.
+
+### Added
+- `CardStack` composable, `CardStackState`, `rememberCardStackState`, `CardStackConfig` and `CardStackListener`.
+- Overlay slot for like/dislike indicators.
+- CI on GitHub-hosted runners: ktlint, Android Lint, unit tests, Kover coverage gate (80 %), Trivy, gitleaks, SemVer gate.
+- Renovate for automatic dependency updates; automatic tag and GitHub release on `main`.
+
+### Removed
+- Robolectric-based View tests (replaced by Compose and pure JVM tests), CircleCI, Glide/AppCompat in the sample.
+
 ## [3.2.0]
 
 ### Added
