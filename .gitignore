@@ -34,3 +34,10 @@ proguard/
 *.iws
 .idea/
 .vscode/settings.json
+
+# Kotlin / Claude
+.kotlin/
+.claude/settings.local.json
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+*.iml
