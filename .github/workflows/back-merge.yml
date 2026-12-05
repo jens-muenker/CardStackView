@@ -1,0 +1,40 @@
+# Back merge: after each release, opens a PR main → dev with the next SNAPSHOT version.
+name: Back merge
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  back-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: dev
+      - name: Prepare PR main → dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(git show origin/main:gradle.properties | sed -n 's/^VERSION_NAME=//p')"
+          echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "No release version on main, nothing to do."; exit 0; }
+          if git merge-base --is-ancestor origin/main HEAD; then echo "dev already contains main."; exit 0; fi
+          IFS=. read -r major minor patch <<< "$version"
+          next="${major}.${minor}.$((patch + 1))-SNAPSHOT"
+          branch="chore/back-merge-${version}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git merge --no-ff origin/main -m "chore: back-merge main into dev (${version})"
+          sed -i "s/^VERSION_NAME=.*/VERSION_NAME=${next}/" gradle.properties
+          git commit -am "chore: Version ${next}"
+          git push origin "$branch"
+          gh pr create --base dev --head "$branch" --title "chore: back-merge ${version} into dev" \
+            --body "Automated back merge from main into dev, version set to ${next}."

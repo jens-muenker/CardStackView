@@ -1,0 +1,22 @@
+# Trivy configuration for the fs and SBOM scans.
+# License policy: the scan fails on CRITICAL (forbidden license) and HIGH (restricted license).
+license:
+  # Forbidden licenses (CRITICAL): network copyleft and usage restrictions.
+  forbidden:
+    - AGPL-1.0
+    - AGPL-3.0
+    - SSPL-1.0
+    - Commons-Clause
+    - CC-BY-NC-1.0
+    - CC-BY-NC-2.0
+    - CC-BY-NC-2.5
+    - CC-BY-NC-3.0
+    - CC-BY-NC-4.0
+    - CC-BY-NC-ND-4.0
+    - CC-BY-NC-SA-4.0
+  # Restricted licenses (HIGH): strong copyleft without exception.
+  restricted:
+    - GPL-2.0-only
+    - GPL-2.0-or-later
+    - GPL-3.0-only
+    - GPL-3.0-or-later
