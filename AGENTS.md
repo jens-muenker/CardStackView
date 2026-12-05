@@ -13,7 +13,7 @@ CardStackView is a pure **Jetpack Compose library** for swipeable card stacks (s
 
 ## Branches and releases
 
-Only `main` and `dev`. Details: `.claude/skills/git-flow/SKILL.md`. A release creates the tag `X.Y.Z` automatically; JitPack builds from it.
+Only `main` and `develop`. Details: `.claude/skills/git-flow/SKILL.md`. A release creates the tag `X.Y.Z` automatically; JitPack builds from it.
 
 ## Commands
 

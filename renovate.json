@@ -7,7 +7,7 @@
     ":automergeMinor"
   ],
   "baseBranchPatterns": [
-    "dev"
+    "develop"
   ],
   "platformAutomerge": false,
   "automergeType": "pr",

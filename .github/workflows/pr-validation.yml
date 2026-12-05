@@ -1,10 +1,10 @@
-# PR validation: Android build with tests and coverage, Trivy, gitleaks and SemVer gate for PRs into dev and main.
+# PR validation: Android build with tests and coverage, Trivy, gitleaks and SemVer gate for PRs into develop and main.
 name: PR Validation
 
 on:
   pull_request:
     branches:
-      - dev
+      - develop
       - main
 
 concurrency:

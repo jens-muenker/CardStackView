@@ -64,15 +64,15 @@ requirementDiagram
 
 ```mermaid
 accTitle: Git branching
-accDescr: Feature branch is merged into dev
+accDescr: Feature branch is merged into develop
 
 gitGraph
     commit
-    branch dev
+    branch develop
     branch feature/overlay
     checkout feature/overlay
     commit id: "Overlay slot"
-    checkout dev
+    checkout develop
     merge feature/overlay
 ```
 

@@ -70,7 +70,7 @@ Version 3.x (View/RecyclerView) stays available under its tags, for example `3.2
 ./gradlew ktlintCheck :cardstackview:lintDebug testDebugUnitTest koverVerify :sample:assembleDebug
 ```
 
-Branches: `main` (releases) and `dev` (development). A push to `main` with a release version creates the tag and the GitHub release automatically, JitPack builds from the tag. See [AGENTS.md](AGENTS.md).
+Branches: `main` (releases) and `develop` (development). A push to `main` with a release version creates the tag and the GitHub release automatically, JitPack builds from the tag. See [AGENTS.md](AGENTS.md).
 
 ## License
 
