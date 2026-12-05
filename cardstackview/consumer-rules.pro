@@ -1,0 +1,1 @@
+-keep class de.jensmuenker.cardstackview.** { public *; }
