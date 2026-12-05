@@ -24,6 +24,10 @@ disable-model-invocation: true
 3. After the merge, `release.yml` creates the tag `X.Y.Z` (without `v`, as before) and the GitHub release. JitPack builds from the tag.
 4. `back-merge.yml` opens the PR `main` → `develop` with `X.Y.(Z+1)-SNAPSHOT`.
 
+## Required checks
+
+Branch protection for `main` and `develop` requires only `ci-gate`. It fails if any job of `pr-validation.yml` fails or is cancelled and accepts skipped jobs; add new jobs to its `needs` list.
+
 ## Commits and PRs
 
 Use Conventional Commits (`feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`), breaking changes with `!`. Write commit and PR texts in English, with no AI notes in commits, PRs or issues. Wait for CI with `gh pr checks <nr> --watch`.

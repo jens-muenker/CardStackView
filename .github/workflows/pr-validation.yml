@@ -83,3 +83,18 @@ jobs:
         env:
           TARGET: ${{ github.event.pull_request.base.ref }}
         run: ./scripts/ci/semver-gate.sh "$TARGET"
+
+  # WHY: the only required status check. Skipped jobs would otherwise leave required checks pending forever.
+  ci-gate:
+    needs: [changes, android, trivy-fs, gitleaks, semver-gate]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any check failed or was cancelled
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          if [ "$FAILED" = "true" ]; then
+            echo "At least one required check failed or was cancelled." >&2
+            exit 1
+          fi
