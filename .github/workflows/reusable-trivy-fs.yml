@@ -1,4 +1,4 @@
-# Trivy: file system (vulnerabilities, secrets, licenses) and SBOM of the Gradle dependencies.
+# Trivy: file system (vulnerabilities, secrets, licenses) and SBOM of the shipped Gradle dependencies.
 name: Reusable Trivy FS Scan
 
 on:

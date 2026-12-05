@@ -85,6 +85,12 @@ publishing {
     }
 }
 
+// WHY only the release runtime classpath: the SBOM describes what consumers of the library receive.
+// Build and test tooling (e.g. Android Lint with its bundled Guava and Bouncy Castle) is never shipped.
+tasks.cyclonedxDirectBom {
+    includeConfigs.set(listOf("releaseRuntimeClasspath"))
+}
+
 kover {
     reports {
         verify {
