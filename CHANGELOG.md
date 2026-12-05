@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [4.0.0]
+
 ### Changed
 - **BREAKING:** The library is now pure Jetpack Compose. `CardStackView`, `CardStackLayoutManager` and the RecyclerView-based API are removed. See [docs/migration-3-to-4.md](docs/migration-3-to-4.md).
 - **BREAKING:** New package `de.jensmuenker.cardstackview` (was `com.yuyakaido.android.cardstackview`). JitPack coordinates stay `com.github.jens-muenker:CardStackView`.
