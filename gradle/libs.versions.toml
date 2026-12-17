@@ -9,7 +9,7 @@ junit = "4.13.2"
 robolectric = "4.18.1"
 androidxTestExtJunit = "1.3.0"
 kover = "0.9.11"
-ktlintPlugin = "14.2.0"
+ktlintPlugin = "15.0.1"
 cyclonedx = "3.6.1"
 coil = "3.7.0"
 
