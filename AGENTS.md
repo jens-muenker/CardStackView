@@ -18,12 +18,12 @@ Only `main` and `develop`. Details: `.claude/skills/git-flow/SKILL.md`. A releas
 ## Commands
 
 ```bash
-./gradlew ktlintCheck :cardstackview:lintDebug testDebugUnitTest koverVerify :sample:assembleDebug
+./gradlew ktlintCheck :cardstackview:lintDebug testDebugUnitTest koverVerify :sample:assembleDebug :sample:assembleRelease
 ```
 
 ## Quality gates (CI, GitHub-hosted runners)
 
-ktlint, Android Lint, unit tests, Kover with at least 80 % line coverage, Trivy (filesystem, SBOM, licenses), gitleaks, SemVer gate.
+ktlint, Android Lint, unit tests, Kover with at least 80 % line coverage, R8 release build of the sample, Trivy (filesystem, SBOM, licenses), gitleaks, SemVer gate.
 
 ## Rules, skills, agents
 
