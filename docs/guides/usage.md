@@ -41,3 +41,28 @@ Set `swipeDurationMillis`, `swipeEasing`, `rewindDurationMillis` and `rewindEasi
 ## Rewind
 
 `state.rewind()` moves the previous card back from `config.rewindDirection`. It returns `false` on the first card.
+
+## Performance and memory
+
+- Build your release with R8. The library ships no keep rules and needs none.
+- All `visibleCount` cards are composed at the same time, so their images are in memory together. Keep the count low and load images at the size they are shown, for example with an image loader such as Coil. `painterResource` decodes a bitmap in full resolution.
+- `remember` a `CardStackListener` that you create inside a composable. A new listener object on every recomposition prevents Compose from skipping the stack.
+
+## Indicators without recomposition
+
+The `overlay` slot is recomposed on every frame of a gesture. For an elaborate or animated indicator, draw it as part of the card instead and read the progress inside `graphicsLayer`. Then dragging recomposes neither the stack nor the cards.
+
+```kotlin
+val state = rememberCardStackState()
+
+CardStack(items = items, state = state) { item, index ->
+    ItemCard(item)
+    Text(
+        "LIKE",
+        Modifier.graphicsLayer {
+            val likes = index == state.currentIndex && state.dragDirection == Direction.Right
+            alpha = if (likes) state.swipeRatio else 0f
+        },
+    )
+}
+```

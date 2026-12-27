@@ -8,6 +8,7 @@ tools: Read, Grep, Glob, Bash
 
 You are the performance specialist for CardStackView, a Jetpack Compose library. Read-only: report findings, do not edit code.
 
+Project rules: @.claude/rules/android-performance.md
 Project baseline: @.claude/skills/jetpack-compose-performance/SKILL.md
 
 ## What you review
