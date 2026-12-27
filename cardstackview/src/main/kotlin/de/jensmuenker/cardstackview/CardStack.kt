@@ -4,9 +4,11 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +31,7 @@ public fun rememberCardStackState(initialIndex: Int = 0): CardStackState =
  *
  * @param items All cards. Swiped cards are not removed; [CardStackState.currentIndex] advances instead.
  * @param key Stable ID per card, so that state survives loading more items.
+ * @param listener Receives events only while this composable is shown, so that a hoisted [state] retains nothing.
  * @param overlay Drawn on top of the front card (e.g. like/dislike); [Direction] is null without a gesture.
  * @param content Content of a card.
  */
@@ -43,10 +46,15 @@ public fun <T> CardStack(
     overlay: (@Composable BoxScope.(direction: Direction?, ratio: Float) -> Unit)? = null,
     content: @Composable BoxScope.(item: T, index: Int) -> Unit,
 ) {
+    val listenerOwner = remember { Any() }
     SideEffect {
         state.itemCount = items.size
         state.config = config
-        state.listener = listener
+        state.attachListener(listenerOwner, listener)
+    }
+    // WHY: the state can outlive the UI (e.g. in a ViewModel) and would otherwise keep the listener's captures alive.
+    DisposableEffect(state) {
+        onDispose { state.detachListener(listenerOwner) }
     }
     val currentListener by rememberUpdatedState(listener)
     LaunchedEffect(items.isEmpty()) {
@@ -65,21 +73,36 @@ public fun <T> CardStack(
             val cardKey = key?.invoke(index, item) ?: index
             androidx.compose.runtime.key(cardKey) {
                 val isTop = index == top
+                val transform = remember { CardTransform() }
                 Box(
                     modifier =
                         Modifier
-                            .graphicsLayer { applyTransform(state, config, index - state.currentIndex, intervalPx, isTop) }
-                            .then(if (isTop) Modifier.dragGestures(state, scope) else Modifier),
+                            .graphicsLayer {
+                                applyTransform(state, config, index - state.currentIndex, intervalPx, isTop, transform)
+                            }.then(if (isTop) Modifier.dragGestures(state, scope) else Modifier),
                 ) {
                     content(item, index)
-                    if (isTop && overlay != null) {
-                        val ratio = state.swipeRatio
-                        overlay(if (ratio > 0f) state.dragDirection else null, ratio)
-                    }
+                    if (isTop && overlay != null) TopOverlay(state, overlay)
                 }
             }
         }
     }
+}
+
+/**
+ * Draws the [overlay] in its own recompose scope. The gesture progress changes every frame and, read directly in
+ * [CardStack], would recompose the whole stack, because `Box` and `key` are inline and open no scope of their own.
+ *
+ * @param state Source of the gesture progress.
+ * @param overlay Slot passed to [CardStack].
+ */
+@Composable
+private fun BoxScope.TopOverlay(
+    state: CardStackState,
+    overlay: @Composable BoxScope.(direction: Direction?, ratio: Float) -> Unit,
+) {
+    val ratio = state.swipeRatio
+    overlay(if (ratio > 0f) state.dragDirection else null, ratio)
 }
 
 private fun androidx.compose.ui.graphics.GraphicsLayerScope.applyTransform(
@@ -88,6 +111,7 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.applyTransform(
     position: Int,
     intervalPx: Float,
     isTop: Boolean,
+    transform: CardTransform,
 ) {
     val width = state.size.width
     val height = state.size.height
@@ -98,7 +122,7 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.applyTransform(
     } else {
         // While dragging, the cards behind move forward continuously.
         val depth = position - state.swipeRatio
-        val t = CardTransform.forDepth(depth, config, intervalPx, width, height)
+        val t = CardTransform.forDepth(depth, config, intervalPx, width, height, into = transform)
         scaleX = t.scale
         scaleY = t.scale
         translationX = t.translationX

@@ -4,25 +4,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.center
 import androidx.compose.ui.test.down
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -251,6 +258,88 @@ class CardStackTest {
         assertEquals(Direction.Right, lastDirection)
         assertTrue(lastRatio > 0f)
         rule.onNodeWithTag("card-0").performTouchInput { up() }
+    }
+
+    /** The layer of a card reuses its transform, so its position has to follow every change of depth. */
+    @Test
+    fun waitingCards_moveUpAfterASwipe() {
+        setStack(config = CardStackConfig(stackLayout = StackLayout.Linear, stackFrom = StackFrom.Bottom))
+        // The screen limits the card height, so the expected step follows the measured card plus the 8 dp interval.
+        val step = rule.onNodeWithTag("card-0").getBoundsInRoot().height + 8.dp
+        rule.onNodeWithTag("card-1").assertTopPositionInRootIsEqualTo(step)
+        rule.onNodeWithTag("card-2").assertTopPositionInRootIsEqualTo(step * 2)
+
+        swipeProgrammatically()
+
+        rule.onNodeWithTag("card-1").assertTopPositionInRootIsEqualTo(0.dp)
+        rule.onNodeWithTag("card-2").assertTopPositionInRootIsEqualTo(step)
+    }
+
+    /** Guards the recompose scope of the overlay: without it every drag step recomposes all cards. */
+    @Test
+    fun dragging_withOverlay_doesNotRecomposeTheStack() {
+        var keyCalls = 0
+        val hoisted = CardStackState()
+        rule.setContent {
+            CardStack(
+                items = listOf(0, 1, 2),
+                state = hoisted,
+                modifier = Modifier.size(300.dp),
+                key = { _, item ->
+                    keyCalls++
+                    item
+                },
+                overlay = { _, _ -> },
+            ) { _, _ -> }
+        }
+        rule.waitForIdle()
+        // One composition for three cards: the first layout must not compose the stack a second time either.
+        assertEquals(3, keyCalls)
+        rule.runOnIdle { hoisted.startDrag() }
+
+        repeat(5) {
+            rule.runOnIdle { hoisted.dragBy(Offset(5f, 0f)) }
+            rule.waitForIdle()
+        }
+
+        assertEquals(3, keyCalls)
+    }
+
+    @Test
+    fun listener_isDetachedWhenTheStackLeaves() {
+        val hoisted = CardStackState()
+        var shown by mutableStateOf(true)
+        rule.setContent {
+            if (shown) CardStack(items = listOf(0), state = hoisted, listener = recorder) { _, _ -> }
+        }
+        rule.waitForIdle()
+        assertSame(recorder, hoisted.listener)
+
+        shown = false
+        rule.waitForIdle()
+
+        assertSame(CardStackListener.None, hoisted.listener)
+    }
+
+    /** During screen transitions the successor is composed before the predecessor leaves. */
+    @Test
+    fun listener_ofASuccessorSurvivesTheLeavingStack() {
+        val hoisted = CardStackState()
+        val successor = object : CardStackListener {}
+        var showFirst by mutableStateOf(true)
+        var showSecond by mutableStateOf(false)
+        rule.setContent {
+            if (showFirst) CardStack(items = listOf(0), state = hoisted, listener = recorder) { _, _ -> }
+            if (showSecond) CardStack(items = listOf(0), state = hoisted, listener = successor) { _, _ -> }
+        }
+        rule.waitForIdle()
+        showSecond = true
+        rule.waitForIdle()
+
+        showFirst = false
+        rule.waitForIdle()
+
+        assertSame(successor, hoisted.listener)
     }
 
     @Test
