@@ -24,7 +24,7 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       # Documentation-only changes need neither a build nor a scan.
@@ -57,7 +57,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
       - name: gitleaks
@@ -78,8 +78,23 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: SemVer and SNAPSHOT rule
         env:
           TARGET: ${{ github.event.pull_request.base.ref }}
         run: ./scripts/ci/semver-gate.sh "$TARGET"
+
+  # WHY: the only required status check. Skipped jobs would otherwise leave required checks pending forever.
+  ci-gate:
+    needs: [changes, android, trivy-fs, gitleaks, semver-gate]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any check failed or was cancelled
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          if [ "$FAILED" = "true" ]; then
+            echo "At least one required check failed or was cancelled." >&2
+            exit 1
+          fi

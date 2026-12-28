@@ -22,6 +22,15 @@ android {
         versionName = "1.0"
     }
 
+    buildTypes {
+        release {
+            // WHY: consumers ship with R8, so building the sample this way shows whether the library survives it.
+            optimization {
+                enable = true
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
     }

@@ -8,6 +8,7 @@ import de.jensmuenker.cardstackview.CarouselSetting
 import de.jensmuenker.cardstackview.StackFrom
 import de.jensmuenker.cardstackview.StackLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,8 +20,19 @@ class CardTransformTest {
 
     @Test
     fun topCard_isIdentity() {
-        assertEquals(CardTransform.Identity, transform(0f, CardStackConfig()))
-        assertEquals(CardTransform.Identity, transform(-1f, CardStackConfig()))
+        assertEquals(CardTransform(), transform(0f, CardStackConfig()))
+        assertEquals(CardTransform(), transform(-1f, CardStackConfig()))
+    }
+
+    /** A card keeps one instance for its whole life, so no value of an earlier frame may survive. */
+    @Test
+    fun reusedInstance_isOverwrittenCompletely() {
+        val reused = CardTransform(scale = 9f, translationX = 9f, translationY = 9f, rotationX = 9f, rotationY = 9f)
+
+        val result = CardTransform.forDepth(1f, CardStackConfig(scaleInterval = 0.9f), 10f, 400, 800, into = reused)
+
+        assertSame(reused, result)
+        assertEquals(CardTransform(scale = 0.9f), result)
     }
 
     @Test

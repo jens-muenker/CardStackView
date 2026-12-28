@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [4.0.1]
+
+### Changed
+- Dragging a stack with an `overlay` recomposes only the overlay, no longer the whole stack.
+- The position of the waiting cards is calculated without allocating objects per card and frame.
+- The library ships no consumer keep rule anymore, so R8 can shrink and obfuscate it. An app that looks up library classes by name needs its own rule.
+- The sample app builds its release variant with R8, and CI checks that build.
+- Built with Kotlin 2.5.0, AGP 9.5.3 and Compose BOM 2026.12.00.
+
+### Fixed
+- `CardStackState` releases the `CardStackListener` when its `CardStack` leaves the composition, so a state kept in a ViewModel no longer leaks it. A state without a visible stack delivers no events.
+
 ## [4.0.0]
 
 ### Changed
