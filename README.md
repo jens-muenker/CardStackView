@@ -25,7 +25,7 @@ dependencyResolutionManagement {
 
 // build.gradle.kts
 dependencies {
-    implementation("com.github.jens-muenker:CardStackView:4.0.0")
+    implementation("com.github.jens-muenker:CardStackView:4.0.1")
 }
 ```
 
