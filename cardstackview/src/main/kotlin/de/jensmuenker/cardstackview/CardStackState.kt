@@ -46,12 +46,41 @@ public class CardStackState(
     internal var itemCount: Int = 0
     internal var config: CardStackConfig = CardStackConfig()
     internal var listener: CardStackListener = CardStackListener.None
+        private set
+
+    /** The [CardStack] that attached [listener], so that a leaving stack cannot detach its successor's listener. */
+    private var listenerOwner: Any? = null
 
     /** Direction of the current offset. */
     public val dragDirection: Direction get() = SwipeMath.direction(offset.x, offset.y)
 
     /** Progress of the gesture between 0 and 1. */
     public val swipeRatio: Float get() = SwipeMath.ratio(offset, size)
+
+    /**
+     * Makes [listener] the receiver of all events until [owner] detaches it or another stack attaches its own.
+     *
+     * @param owner Identity of the attaching stack.
+     * @param listener Receiver of the events.
+     */
+    internal fun attachListener(
+        owner: Any,
+        listener: CardStackListener,
+    ) {
+        listenerOwner = owner
+        this.listener = listener
+    }
+
+    /**
+     * Drops the listener, unless another stack has attached its own in the meantime.
+     *
+     * @param owner Identity passed to [attachListener].
+     */
+    internal fun detachListener(owner: Any) {
+        if (listenerOwner !== owner) return
+        listenerOwner = null
+        listener = CardStackListener.None
+    }
 
     /** Jumps to card [index] without animation. Ignored while an animation or gesture is running. */
     public fun jumpTo(index: Int) {

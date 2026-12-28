@@ -25,7 +25,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # WHY a single invocation: Gradle compiles what all checks share only once and starts only once.
       - name: ktlint, lint, unit tests, coverage gate and sample build
-        run: ./gradlew ktlintCheck :cardstackview:lintDebug testDebugUnitTest koverVerify :sample:assembleDebug
+        run: ./gradlew ktlintCheck :cardstackview:lintDebug testDebugUnitTest koverVerify :sample:assembleDebug :sample:assembleRelease
       - name: Generate coverage report
         if: always()
         run: ./gradlew koverXmlReport koverHtmlReport koverLog

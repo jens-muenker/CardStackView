@@ -1,113 +1,53 @@
 # Performance
 
+Compose library without caches, images or background work. Memory limits apply to the consuming app; the library must stay cheap and must not retain what the app passes in. Rules: `.claude/rules/android-performance.md` (PERF-01–PERF-06).
 
-### RecyclerView Optimization
+## Recomposition
+
+State that changes every frame belongs in the draw phase:
 
 ```kotlin
-// ✅ Good: RecyclerView with ViewHolder pattern and DiffUtil
-class UserAdapter : RecyclerView.Adapter<UserAdapter.UserViewHolder>() {
-    
-    private val differ = AsyncListDiffer(this, UserDiffCallback())
-    
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): UserViewHolder {
-        val binding = ItemUserBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return UserViewHolder(binding)
-    }
-    
-    override fun onBindViewHolder(holder: UserViewHolder, position: Int) {
-        holder.bind(differ.currentList[position])
-    }
-    
-    override fun getItemCount(): Int = differ.currentList.size
-    
-    fun submitList(users: List<User>) {
-        differ.submitList(users)
-    }
-    
-    inner class UserViewHolder(
-        private val binding: ItemUserBinding
-    ) : RecyclerView.ViewHolder(binding.root) {
-        
-        fun bind(user: User) {
-            binding.apply {
-                textViewName.text = user.fullName
-                textViewEmail.text = user.email
-                
-                // ✅ Good: image loading with Coil
-                imageViewProfile.load(user.profileImageUrl) {
-                    placeholder(R.drawable.ic_profile_placeholder)
-                    error(R.drawable.ic_profile_error)
-                }
-            }
-        }
-    }
+Modifier.graphicsLayer { translationX = state.offset.x }
+```
+
+A slot that needs the value as a parameter gets its own composable, so that only this scope recomposes:
+
+```kotlin
+@Composable
+private fun BoxScope.TopOverlay(
+    state: CardStackState,
+    overlay: @Composable BoxScope.(Direction?, Float) -> Unit,
+) {
+    val ratio = state.swipeRatio
+    overlay(if (ratio > 0f) state.dragDirection else null, ratio)
 }
 ```
 
-### Image Loading
+Do not add `@Immutable` or `ImmutableList` to force skipping: strong skipping already compares unstable parameters by instance.
 
-```kotlin
-// ✅ Good: Coil for image loading (lighter than Glide)
-// build.gradle.kts
-dependencies {
-    implementation("io.coil-kt:coil:2.5.0")
-}
+## Allocations
 
-// usage
-imageView.load(imageUrl) {
-    placeholder(R.drawable.ic_placeholder)
-    error(R.drawable.ic_error)
-    crossfade(true)
-    memoryCachePolicy(CachePolicy.ENABLED)
-    diskCachePolicy(CachePolicy.ENABLED)
-}
-```
+Code inside `graphicsLayer` runs for every card and frame. Reuse a remembered holder (`CardTransform`) and avoid `Pair` or other generic tuples there.
 
-### Database Optimization
+## Retained references
 
-```kotlin
-// ✅ Good: database indices for performance
-@Entity(tableName = "users", indices = [Index(value = ["email"], unique = true)])
-data class UserEntity(
-    @PrimaryKey
-    val id: String,
-    val email: String,
-    // ...
-)
+A `CardStackState` may live in a ViewModel. Everything a composable attaches to it has to be detached in `onDispose`, and only by the composable that attached it: during screen transitions the successor is composed before the predecessor leaves.
 
-// ✅ Good: pagination for large data sets
-@Query("SELECT * FROM users LIMIT :limit OFFSET :offset")
-suspend fun getUsersPaginated(limit: Int, offset: Int): List<UserEntity>
-```
+## Card content
 
-### Memory Management
+All `visibleCount` cards are composed at once. The sample and the docs must not suggest loading images in full resolution.
 
-```kotlin
-// ✅ Good: set ViewBinding to null in onDestroyView
-override fun onDestroyView() {
-    super.onDestroyView()
-    _binding = null // prevents memory leaks
-}
+## R8
 
-// ✅ Good: coroutine scope cancellation
-override fun onDestroy() {
-    super.onDestroy()
-    viewModelScope.cancel() // automatic in a ViewModel
-}
-```
+- The library itself is not minified; the consuming app optimizes it.
+- `./gradlew :sample:assembleRelease` builds the sample with R8.
+- Keep rule impact: skill `r8-analyzer`, task `:sample:analyzeReleaseR8Config`.
 
-### Performance Best Practices Checklist
+## Measuring
 
-- [ ] RecyclerView uses the ViewHolder pattern
-- [ ] DiffUtil is used for list updates
-- [ ] Images are loaded with Coil or Glide (caching)
-- [ ] Database queries are optimized (indices)
-- [ ] Pagination for large data sets
-- [ ] ViewBinding is set to null in onDestroyView
-- [ ] Coroutines are cancelled correctly
-- [ ] Lazy loading for data that is not needed immediately
-
+| Question | Tool |
+|----------|------|
+| Does a gesture recompose too much? | Compose UI test that counts `key` or slot invocations |
+| Stability of parameters | Compose compiler reports |
+| Memory of the sample | `adb shell dumpsys meminfo de.jensmuenker.cardstackview.sample` |
+| Startup and frame time | Macrobenchmark on a physical device; emulators are too noisy for small effects |

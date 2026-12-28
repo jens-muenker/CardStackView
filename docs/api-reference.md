@@ -36,6 +36,8 @@ fun rememberCardStackState(initialIndex: Int = 0): CardStackState
 
 ## CardStackListener
 
+A listener receives events only while a `CardStack` shows its state. A state kept longer, for example in a ViewModel, does not retain it.
+
 All methods have empty defaults: `onCardDragging(direction, ratio)`, `onCardSwiped(direction)`, `onCardRewound()`, `onCardCanceled()`, `onCardAppeared(position)`, `onCardDisappeared(position)`.
 
 ## Enums and settings
